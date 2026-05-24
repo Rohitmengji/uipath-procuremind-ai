@@ -181,3 +181,60 @@ export interface Toast {
   variant: "default" | "success" | "warning" | "error";
   duration?: number;
 }
+
+// ============================================================================
+// Orchestration & Activity Types
+// ============================================================================
+
+export type OrchestrationEventType =
+  | "workflow_started"
+  | "workflow_completed"
+  | "agent_task"
+  | "approval_required"
+  | "approval_granted"
+  | "approval_rejected"
+  | "exception_detected"
+  | "exception_resolved"
+  | "escalation"
+  | "human_intervention"
+  | "sla_warning"
+  | "budget_alert"
+  | "compliance_check";
+
+export interface OrchestrationEvent {
+  id: string;
+  type: OrchestrationEventType;
+  title: string;
+  description: string;
+  timestamp: string;
+  requestId?: string;
+  agentId?: string;
+  severity: "info" | "warning" | "critical" | "success";
+  metadata?: Record<string, string | number | boolean>;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  action: string;
+  actor: string;
+  target: string;
+  timestamp: string;
+  details: string;
+  category: "workflow" | "approval" | "agent" | "exception" | "system";
+}
+
+export interface SlaMetric {
+  name: string;
+  target: number;
+  current: number;
+  unit: string;
+  status: "on-track" | "at-risk" | "breached";
+}
+
+export interface DemoScenario {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  type: "exception" | "escalation" | "reroute" | "approval";
+}

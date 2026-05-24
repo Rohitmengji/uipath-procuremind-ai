@@ -13,9 +13,10 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/hooks/use-media-query";
 
 const suggestions = [
-  "Purchase 50 laptops for new hires",
-  "Need cloud infrastructure upgrade",
-  "Annual software license renewal",
+  "Purchase 50 Dell laptops for Q3 new hires",
+  "AWS infrastructure upgrade — quarterly scaling",
+  "Annual security audit and pen testing",
+  "Renew Microsoft Enterprise Agreement",
 ];
 
 export default function AiAssistantPage() {
@@ -235,19 +236,22 @@ export default function AiAssistantPage() {
         <aside className="hidden lg:block w-72 space-y-4" aria-label="AI capabilities and agent status">
           <Card>
             <CardContent className="p-4">
-              <h3 className="text-xs font-semibold text-[#0F172A] mb-3">AI Capabilities</h3>
-              <ul className="space-y-2">
+              <h3 className="text-xs font-semibold text-[#0F172A] mb-3">UiPath AI Capabilities</h3>
+              <ul className="space-y-2.5">
                 {[
-                  { icon: "🏢", label: "Vendor Recommendation" },
-                  { icon: "💰", label: "Budget Validation" },
-                  { icon: "🛡️", label: "Risk Assessment" },
-                  { icon: "📋", label: "Compliance Check" },
-                  { icon: "🔄", label: "Workflow Routing" },
-                  { icon: "📊", label: "Cost Optimization" },
+                  { icon: "🏢", label: "Vendor Recommendation", confidence: "94%" },
+                  { icon: "💰", label: "Budget Validation", confidence: "99.8%" },
+                  { icon: "🛡️", label: "Risk Assessment", confidence: "97.6%" },
+                  { icon: "📋", label: "Compliance Check", confidence: "98.9%" },
+                  { icon: "🔄", label: "Maestro BPMN Routing", confidence: "—" },
+                  { icon: "📊", label: "Cost Optimization", confidence: "91%" },
                 ].map((cap) => (
-                  <li key={cap.label} className="flex items-center gap-2 text-[11px] text-[#64748B]">
-                    <span aria-hidden="true">{cap.icon}</span>
-                    <span>{cap.label}</span>
+                  <li key={cap.label} className="flex items-center justify-between text-[11px]">
+                    <span className="flex items-center gap-2 text-[#64748B]">
+                      <span aria-hidden="true">{cap.icon}</span>
+                      <span>{cap.label}</span>
+                    </span>
+                    <span className="text-[10px] font-mono text-[#10B981] font-medium">{cap.confidence}</span>
                   </li>
                 ))}
               </ul>
@@ -255,36 +259,44 @@ export default function AiAssistantPage() {
           </Card>
           <Card>
             <CardContent className="p-4">
-              <h3 className="text-xs font-semibold text-[#0F172A] mb-3">Active Agents</h3>
+              <h3 className="text-xs font-semibold text-[#0F172A] mb-3">Agent Orchestration</h3>
               <ul className="space-y-2">
                 {[
-                  { name: "Vendor Agent", status: "active" },
-                  { name: "Budget Agent", status: "processing" },
-                  { name: "Risk Agent", status: "active" },
-                  { name: "Compliance", status: "idle" },
+                  { name: "Vendor Agent", status: "active", tasks: "1,247" },
+                  { name: "Budget Agent", status: "processing", tasks: "2,891" },
+                  { name: "Risk Agent", status: "active", tasks: "956" },
+                  { name: "Compliance Agent", status: "idle", tasks: "734" },
+                  { name: "Invoice Agent", status: "active", tasks: "3,421" },
                 ].map((agent) => (
                   <li key={agent.name} className="flex items-center justify-between text-[11px]">
                     <span className="text-[#334155]">{agent.name}</span>
-                    <span className="flex items-center gap-1">
-                      <span
-                        className={cn(
-                          "w-1.5 h-1.5 rounded-full",
-                          agent.status === "active" && "bg-[#10B981]",
-                          agent.status === "processing" && "bg-[#FA4616] animate-pulse",
-                          agent.status === "idle" && "bg-[#94A3B8]"
-                        )}
-                        aria-hidden="true"
-                      />
-                      <span className={cn(
-                        agent.status === "active" && "text-[#10B981]",
-                        agent.status === "processing" && "text-[#FA4616]",
-                        agent.status === "idle" && "text-[#94A3B8]"
-                      )}>
-                        {agent.status}
+                    <span className="flex items-center gap-2">
+                      <span className="text-[9px] text-[#94A3B8] font-mono">{agent.tasks}</span>
+                      <span className="flex items-center gap-1">
+                        <span
+                          className={cn(
+                            "w-1.5 h-1.5 rounded-full",
+                            agent.status === "active" && "bg-[#10B981]",
+                            agent.status === "processing" && "bg-[#FA4616] animate-pulse",
+                            agent.status === "idle" && "bg-[#94A3B8]"
+                          )}
+                          aria-hidden="true"
+                        />
                       </span>
                     </span>
                   </li>
                 ))}
+              </ul>
+            </CardContent>
+          </Card>
+          <Card className="border-[#FA4616]/20 bg-[#FA4616]/[0.02]">
+            <CardContent className="p-4">
+              <h3 className="text-xs font-semibold text-[#FA4616] mb-2">Powered by UiPath</h3>
+              <ul className="space-y-1.5 text-[10px] text-[#64748B]">
+                <li>• UiPath Maestro BPMN Engine</li>
+                <li>• UiPath Orchestrator Coordination</li>
+                <li>• UiPath Agent Builder Framework</li>
+                <li>• Automation Cloud Execution</li>
               </ul>
             </CardContent>
           </Card>

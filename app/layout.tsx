@@ -61,6 +61,10 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full`}
       suppressHydrationWarning
     >
+      <head>
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#FA4616" />
+      </head>
       <body className="min-h-full antialiased">
         <a href="#main-content" className="skip-to-content">
           Skip to main content
