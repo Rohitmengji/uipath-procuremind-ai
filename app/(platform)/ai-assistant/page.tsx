@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Bot, User, Sparkles, TrendingUp, Shield, Truck, Star } from "lucide-react";
 import { generateAiResponse, initialMessages } from "@/lib/data/ai-engine";
+import { AI_MODE } from "@/lib/ai-config";
 import type { AiMessage } from "@/lib/types";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, generateId } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/hooks/use-media-query";
 
 const suggestions = [
@@ -45,11 +46,41 @@ export default function AiAssistantPage() {
     setInput("");
     setIsTyping(true);
 
-    setTimeout(() => {
-      const response = generateAiResponse(content);
-      setMessages((prev) => [...prev, response]);
-      setIsTyping(false);
-    }, 1200);
+    if (AI_MODE === "openai") {
+      // Real OpenAI API call
+      const history = messages
+        .filter((m) => m.role !== "system")
+        .map((m) => ({ role: m.role, content: m.content }));
+
+      fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: content, history }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          const aiMsg: AiMessage = {
+            id: generateId(),
+            role: "assistant",
+            content: data.content ?? data.error ?? "Failed to get response.",
+            timestamp: new Date().toISOString(),
+          };
+          setMessages((prev) => [...prev, aiMsg]);
+        })
+        .catch(() => {
+          // Fallback to mock on network error
+          const response = generateAiResponse(content);
+          setMessages((prev) => [...prev, response]);
+        })
+        .finally(() => setIsTyping(false));
+    } else {
+      // Mock mode — deterministic local responses
+      setTimeout(() => {
+        const response = generateAiResponse(content);
+        setMessages((prev) => [...prev, response]);
+        setIsTyping(false);
+      }, 1200);
+    }
   };
 
   return (
