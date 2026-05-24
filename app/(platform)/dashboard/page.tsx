@@ -1,6 +1,9 @@
 "use client";
 
 import { Header } from "@/components/layout/header";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import { motion } from "framer-motion";
 import {
   FileText,
@@ -12,151 +15,165 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
-import { mockRequests, mockAnalytics } from "@/lib/mock-data";
-import { formatCurrency } from "@/lib/analytics";
+import { mockRequests, mockAnalytics } from "@/lib/data/mock-data";
+import { formatCurrency, formatRelativeTime } from "@/lib/utils";
+import type { Metadata } from "next";
 
 const kpis = [
-  {
-    title: "Total Requests",
-    value: "342",
-    change: "+12%",
-    trend: "up",
-    icon: FileText,
-    color: "#FA4616",
-  },
-  {
-    title: "Pending Approvals",
-    value: "18",
-    change: "-24%",
-    trend: "down",
-    icon: Clock,
-    color: "#F59E0B",
-  },
-  {
-    title: "AI Automation Rate",
-    value: "72%",
-    change: "+8%",
-    trend: "up",
-    icon: Bot,
-    color: "#10B981",
-  },
-  {
-    title: "Cost Savings",
-    value: "$1.24M",
-    change: "+18%",
-    trend: "up",
-    icon: DollarSign,
-    color: "#00B4D8",
-  },
-  {
-    title: "Exceptions",
-    value: "23",
-    change: "-31%",
-    trend: "down",
-    icon: AlertTriangle,
-    color: "#EF4444",
-  },
-  {
-    title: "Avg. Processing Time",
-    value: "4.2h",
-    change: "-45%",
-    trend: "down",
-    icon: TrendingUp,
-    color: "#8B5CF6",
-  },
-];
+  { title: "Total Requests", value: "342", change: "+12%", positive: true, icon: FileText, color: "#FA4616" },
+  { title: "Pending Approvals", value: "18", change: "-24%", positive: true, icon: Clock, color: "#F59E0B" },
+  { title: "Automation Rate", value: "72%", change: "+8%", positive: true, icon: Bot, color: "#10B981" },
+  { title: "Cost Savings", value: "$1.24M", change: "+18%", positive: true, icon: DollarSign, color: "#00B4D8" },
+  { title: "Exceptions", value: "23", change: "-31%", positive: true, icon: AlertTriangle, color: "#EF4444" },
+  { title: "Avg. Process Time", value: "4.2h", change: "-45%", positive: true, icon: TrendingUp, color: "#8B5CF6" },
+] as const;
+
+const statusConfig = {
+  approved: { variant: "success" as const, label: "Approved" },
+  "in-review": { variant: "warning" as const, label: "In Review" },
+  pending: { variant: "default" as const, label: "Pending" },
+  rejected: { variant: "danger" as const, label: "Rejected" },
+  exception: { variant: "danger" as const, label: "Exception" },
+  draft: { variant: "default" as const, label: "Draft" },
+};
 
 export default function DashboardPage() {
   return (
     <>
       <Header title="Dashboard" subtitle="Enterprise Procurement Overview" />
-      <div className="p-8">
-        {/* KPI Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-          {kpis.map((kpi, i) => (
-            <motion.div
-              key={kpi.title}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-              className="bg-white rounded-xl p-5 border border-[#E2E8F0] shadow-sm hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm text-[#64748B] font-medium">{kpi.title}</p>
-                  <p className="text-2xl font-bold text-[#0F172A] mt-1">{kpi.value}</p>
-                </div>
-                <div
-                  className="w-10 h-10 rounded-lg flex items-center justify-center"
-                  style={{ backgroundColor: `${kpi.color}15` }}
-                >
-                  <kpi.icon className="w-5 h-5" style={{ color: kpi.color }} />
-                </div>
-              </div>
-              <div className="flex items-center gap-1 mt-3">
-                {kpi.trend === "up" ? (
-                  <ArrowUpRight className="w-3.5 h-3.5 text-[#10B981]" />
-                ) : (
-                  <ArrowDownRight className="w-3.5 h-3.5 text-[#10B981]" />
-                )}
-                <span className="text-xs font-medium text-[#10B981]">{kpi.change}</span>
-                <span className="text-xs text-[#94A3B8] ml-1">vs last month</span>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Recent Requests */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="bg-white rounded-xl border border-[#E2E8F0] shadow-sm"
-        >
-          <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-            <h2 className="font-semibold text-[#0F172A]">Recent Procurement Requests</h2>
-            <span className="text-xs text-[#64748B] bg-[#F1F5F9] px-2 py-1 rounded-md">
-              {mockRequests.length} active
-            </span>
-          </div>
-          <div className="divide-y divide-[#E2E8F0]">
-            {mockRequests.map((req) => (
-              <div key={req.id} className="px-6 py-4 flex items-center justify-between hover:bg-[#F8FAFC] transition-colors">
-                <div className="flex items-center gap-4">
-                  <div className="w-2 h-2 rounded-full" style={{
-                    backgroundColor: req.status === "approved" ? "#10B981" : req.status === "exception" ? "#EF4444" : req.status === "in-review" ? "#F59E0B" : "#64748B"
-                  }} />
-                  <div>
-                    <p className="text-sm font-medium text-[#0F172A]">{req.title}</p>
-                    <p className="text-xs text-[#64748B]">{req.requester} • {req.department}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-6">
-                  <div className="text-right">
-                    <p className="text-sm font-semibold text-[#0F172A]">{formatCurrency(req.amount)}</p>
-                    <p className="text-xs text-[#64748B]">{req.workflowStage}</p>
-                  </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${
-                    req.status === "approved" ? "bg-[#10B981]/10 text-[#10B981]" :
-                    req.status === "exception" ? "bg-[#EF4444]/10 text-[#EF4444]" :
-                    req.status === "in-review" ? "bg-[#F59E0B]/10 text-[#F59E0B]" :
-                    "bg-[#64748B]/10 text-[#64748B]"
-                  }`}>
-                    {req.status}
-                  </span>
-                  <div className="w-16">
-                    <div className="flex items-center gap-1">
-                      <div className="flex-1 h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden">
-                        <div className="h-full bg-[#FA4616] rounded-full" style={{ width: `${req.aiScore}%` }} />
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        {/* KPI Grid */}
+        <section aria-labelledby="kpi-heading">
+          <h2 id="kpi-heading" className="sr-only">Key Performance Indicators</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {kpis.map((kpi, i) => (
+              <motion.div
+                key={kpi.title}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.04, duration: 0.3 }}
+              >
+                <Card className="h-full">
+                  <CardContent className="p-4 sm:p-5">
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium text-[#64748B]">{kpi.title}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-[#0F172A]">{kpi.value}</p>
                       </div>
-                      <span className="text-[10px] text-[#64748B]">{req.aiScore}</span>
+                      <div
+                        className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: `${kpi.color}12` }}
+                        aria-hidden="true"
+                      >
+                        <kpi.icon className="w-4.5 h-4.5" style={{ color: kpi.color }} />
+                      </div>
                     </div>
-                  </div>
-                </div>
-              </div>
+                    <div className="flex items-center gap-1.5 mt-3" aria-label={`${kpi.change} compared to last month`}>
+                      {kpi.positive ? (
+                        <ArrowUpRight className="w-3.5 h-3.5 text-[#10B981]" aria-hidden="true" />
+                      ) : (
+                        <ArrowDownRight className="w-3.5 h-3.5 text-[#EF4444]" aria-hidden="true" />
+                      )}
+                      <span className="text-xs font-medium text-[#10B981]">{kpi.change}</span>
+                      <span className="text-[11px] text-[#94A3B8]">vs last month</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
             ))}
           </div>
-        </motion.div>
+        </section>
+
+        {/* Recent Requests */}
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25, duration: 0.3 }}
+          aria-labelledby="requests-heading"
+        >
+          <Card>
+            <div className="px-4 sm:px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+              <h2 id="requests-heading" className="text-sm font-semibold text-[#0F172A]">
+                Recent Procurement Requests
+              </h2>
+              <Badge variant="outline">{mockRequests.length} active</Badge>
+            </div>
+
+            {/* Mobile card view */}
+            <div className="sm:hidden divide-y divide-[#E2E8F0]">
+              {mockRequests.map((req) => {
+                const config = statusConfig[req.status];
+                return (
+                  <div key={req.id} className="p-4 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-medium text-[#0F172A]">{req.title}</p>
+                        <p className="text-xs text-[#64748B]">{req.requester} · {req.department}</p>
+                      </div>
+                      <Badge variant={config.variant}>{config.label}</Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold">{formatCurrency(req.amount)}</span>
+                      <span className="text-[11px] text-[#64748B]">{req.workflowStage}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop table view */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full" role="table" aria-label="Recent procurement requests">
+                <thead>
+                  <tr className="border-b border-[#E2E8F0]">
+                    <th scope="col" className="text-left text-[11px] font-medium text-[#64748B] uppercase tracking-wider px-6 py-3">Request</th>
+                    <th scope="col" className="text-left text-[11px] font-medium text-[#64748B] uppercase tracking-wider px-4 py-3">Amount</th>
+                    <th scope="col" className="text-left text-[11px] font-medium text-[#64748B] uppercase tracking-wider px-4 py-3">Stage</th>
+                    <th scope="col" className="text-left text-[11px] font-medium text-[#64748B] uppercase tracking-wider px-4 py-3">Status</th>
+                    <th scope="col" className="text-left text-[11px] font-medium text-[#64748B] uppercase tracking-wider px-4 py-3">AI Score</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {mockRequests.map((req) => {
+                    const config = statusConfig[req.status];
+                    return (
+                      <tr key={req.id} className="hover:bg-[#F8FAFC] transition-colors">
+                        <td className="px-6 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: req.status === "approved" ? "#10B981" : req.status === "exception" ? "#EF4444" : req.status === "in-review" ? "#F59E0B" : "#94A3B8" }}
+                              aria-hidden="true"
+                            />
+                            <div>
+                              <p className="text-sm font-medium text-[#0F172A]">{req.title}</p>
+                              <p className="text-xs text-[#64748B]">{req.requester} · {req.department}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span className="text-sm font-semibold text-[#0F172A]">{formatCurrency(req.amount)}</span>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span className="text-xs text-[#64748B]">{req.workflowStage}</span>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <Badge variant={config.variant}>{config.label}</Badge>
+                        </td>
+                        <td className="px-4 py-3.5 w-28">
+                          <div className="flex items-center gap-2">
+                            <Progress value={req.aiScore} className="flex-1" />
+                            <span className="text-[11px] text-[#64748B] font-mono w-6 text-right">{req.aiScore}</span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </motion.section>
       </div>
     </>
   );

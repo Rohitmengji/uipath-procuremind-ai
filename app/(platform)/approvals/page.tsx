@@ -2,150 +2,143 @@
 
 import { useState } from "react";
 import { Header } from "@/components/layout/header";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import { mockApprovals } from "@/lib/mock-data";
-import { CheckCircle2, XCircle, Clock, AlertTriangle, ThumbsUp, ThumbsDown, Eye } from "lucide-react";
-import { formatCurrency } from "@/lib/analytics";
+import { mockApprovals } from "@/lib/data/mock-data";
+import { useToastStore } from "@/lib/stores/toast-store";
+import { CheckCircle2, XCircle, Clock, AlertTriangle, ThumbsUp, ThumbsDown } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
+import type { Approval } from "@/lib/types";
 
 export default function ApprovalsPage() {
-  const [approvals, setApprovals] = useState(mockApprovals);
+  const [approvals, setApprovals] = useState<Approval[]>(mockApprovals);
+  const addToast = useToastStore((s) => s.addToast);
 
   const handleAction = (id: string, action: "approved" | "rejected") => {
-    setApprovals((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, status: action } : a))
-    );
+    setApprovals((prev) => prev.map((a) => (a.id === id ? { ...a, status: action } : a)));
+    addToast({
+      title: action === "approved" ? "Request Approved" : "Request Rejected",
+      description: `Approval ${id} has been ${action}.`,
+      variant: action === "approved" ? "success" : "error",
+    });
   };
 
-  const pendingCount = approvals.filter((a) => a.status === "pending").length;
-  const escalatedCount = approvals.filter((a) => a.status === "escalated").length;
+  const counts = {
+    pending: approvals.filter((a) => a.status === "pending").length,
+    escalated: approvals.filter((a) => a.status === "escalated").length,
+    approved: approvals.filter((a) => a.status === "approved").length,
+    rejected: approvals.filter((a) => a.status === "rejected").length,
+  };
 
   return (
     <>
       <Header title="Approval Center" subtitle="Manager Approval Workflow" />
-      <div className="p-8">
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6">
         {/* Stats */}
-        <div className="grid grid-cols-4 gap-4 mb-8">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-xl border border-[#E2E8F0] p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#F59E0B]/10 flex items-center justify-center">
-                <Clock className="w-5 h-5 text-[#F59E0B]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-[#0F172A]">{pendingCount}</p>
-                <p className="text-xs text-[#64748B]">Pending</p>
-              </div>
-            </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="bg-white rounded-xl border border-[#E2E8F0] p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#EF4444]/10 flex items-center justify-center">
-                <AlertTriangle className="w-5 h-5 text-[#EF4444]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-[#0F172A]">{escalatedCount}</p>
-                <p className="text-xs text-[#64748B]">Escalated</p>
-              </div>
-            </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-white rounded-xl border border-[#E2E8F0] p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#10B981]/10 flex items-center justify-center">
-                <CheckCircle2 className="w-5 h-5 text-[#10B981]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-[#0F172A]">{approvals.filter(a => a.status === "approved").length}</p>
-                <p className="text-xs text-[#64748B]">Approved</p>
-              </div>
-            </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="bg-white rounded-xl border border-[#E2E8F0] p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#FA4616]/10 flex items-center justify-center">
-                <XCircle className="w-5 h-5 text-[#FA4616]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-[#0F172A]">{approvals.filter(a => a.status === "rejected").length}</p>
-                <p className="text-xs text-[#64748B]">Rejected</p>
-              </div>
-            </div>
-          </motion.div>
-        </div>
+        <section aria-labelledby="approval-stats-heading">
+          <h2 id="approval-stats-heading" className="sr-only">Approval Statistics</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: "Pending", value: counts.pending, icon: Clock, color: "#F59E0B" },
+              { label: "Escalated", value: counts.escalated, icon: AlertTriangle, color: "#EF4444" },
+              { label: "Approved", value: counts.approved, icon: CheckCircle2, color: "#10B981" },
+              { label: "Rejected", value: counts.rejected, icon: XCircle, color: "#FA4616" },
+            ].map((stat, i) => (
+              <motion.div key={stat.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
+                <Card>
+                  <CardContent className="p-4 flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${stat.color}12` }} aria-hidden="true">
+                      <stat.icon className="w-4.5 h-4.5" style={{ color: stat.color }} />
+                    </div>
+                    <div>
+                      <p className="text-xl font-bold text-[#0F172A]">{stat.value}</p>
+                      <p className="text-[11px] text-[#64748B]">{stat.label}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </section>
 
         {/* Approval Cards */}
-        <div className="space-y-4">
+        <section aria-labelledby="approval-list-heading" className="space-y-4">
+          <h2 id="approval-list-heading" className="sr-only">Approval Requests</h2>
           {approvals.map((approval, i) => (
             <motion.div
               key={approval.id}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 + i * 0.05 }}
-              className="bg-white rounded-xl border border-[#E2E8F0] p-6 shadow-sm hover:shadow-md transition-shadow"
+              transition={{ delay: 0.08 + i * 0.04 }}
             >
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="text-base font-semibold text-[#0F172A]">{approval.title}</h3>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium ${
-                      approval.status === "pending" ? "bg-[#F59E0B]/10 text-[#F59E0B]" :
-                      approval.status === "approved" ? "bg-[#10B981]/10 text-[#10B981]" :
-                      approval.status === "rejected" ? "bg-[#EF4444]/10 text-[#EF4444]" :
-                      "bg-[#8B5CF6]/10 text-[#8B5CF6]"
-                    }`}>
-                      {approval.status}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-4 text-xs text-[#64748B]">
-                    <span>Requester: <strong className="text-[#334155]">{approval.requester}</strong></span>
-                    <span>Amount: <strong className="text-[#334155]">{formatCurrency(approval.amount)}</strong></span>
-                    <span>Approver: <strong className="text-[#334155]">{approval.approver}</strong></span>
-                  </div>
-                  {approval.notes && (
-                    <p className="text-xs text-[#64748B] mt-2 bg-[#F8FAFC] px-3 py-2 rounded-lg">{approval.notes}</p>
-                  )}
-                </div>
-
-                <div className="flex flex-col items-end gap-3">
-                  {/* AI Recommendation Badge */}
-                  <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${
-                    approval.aiRecommendation === "approve" ? "bg-[#10B981]/10 text-[#10B981]" :
-                    approval.aiRecommendation === "reject" ? "bg-[#EF4444]/10 text-[#EF4444]" :
-                    "bg-[#F59E0B]/10 text-[#F59E0B]"
-                  }`}>
-                    <span className="text-[10px] uppercase tracking-wide">AI Recommends:</span>
-                    <span className="font-bold">{approval.aiRecommendation}</span>
-                  </div>
-
-                  {/* Risk Level */}
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                    approval.riskLevel === "low" ? "bg-[#10B981]/10 text-[#10B981]" :
-                    approval.riskLevel === "medium" ? "bg-[#F59E0B]/10 text-[#F59E0B]" :
-                    "bg-[#EF4444]/10 text-[#EF4444]"
-                  }`}>
-                    Risk: {approval.riskLevel}
-                  </span>
-
-                  {/* Action Buttons */}
-                  {approval.status === "pending" && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleAction(approval.id, "approved")}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#10B981] text-white text-xs font-medium rounded-lg hover:bg-[#059669] transition-colors"
-                      >
-                        <ThumbsUp className="w-3 h-3" /> Approve
-                      </button>
-                      <button
-                        onClick={() => handleAction(approval.id, "rejected")}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-[#EF4444] text-white text-xs font-medium rounded-lg hover:bg-[#DC2626] transition-colors"
-                      >
-                        <ThumbsDown className="w-3 h-3" /> Reject
-                      </button>
+              <Card>
+                <CardContent className="p-4 sm:p-6">
+                  <div className="flex flex-col lg:flex-row lg:items-start gap-4 lg:gap-6">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
+                        <h3 className="text-sm sm:text-base font-semibold text-[#0F172A]">{approval.title}</h3>
+                        <Badge variant={
+                          approval.status === "pending" ? "warning" :
+                          approval.status === "approved" ? "success" :
+                          approval.status === "rejected" ? "danger" : "purple"
+                        }>
+                          {approval.status}
+                        </Badge>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#64748B] mb-2">
+                        <span>Requester: <strong className="text-[#334155]">{approval.requester}</strong></span>
+                        <span>Amount: <strong className="text-[#334155]">{formatCurrency(approval.amount)}</strong></span>
+                        <span>Approver: <strong className="text-[#334155]">{approval.approver}</strong></span>
+                        <span>Dept: <strong className="text-[#334155]">{approval.department}</strong></span>
+                      </div>
+                      {approval.notes && (
+                        <p className="text-xs text-[#64748B] bg-[#F8FAFC] px-3 py-2 rounded-lg border border-[#E2E8F0] mt-2">{approval.notes}</p>
+                      )}
                     </div>
-                  )}
-                </div>
-              </div>
+
+                    <div className="flex flex-row lg:flex-col items-start lg:items-end gap-3 shrink-0">
+                      <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${
+                        approval.aiRecommendation === "approve" ? "bg-[#10B981]/10 text-[#10B981]" :
+                        approval.aiRecommendation === "reject" ? "bg-[#EF4444]/10 text-[#EF4444]" :
+                        "bg-[#F59E0B]/10 text-[#F59E0B]"
+                      }`}>
+                        <span className="text-[9px] uppercase tracking-wider">AI:</span>
+                        <span className="font-bold capitalize">{approval.aiRecommendation}</span>
+                      </div>
+
+                      <Badge variant={approval.riskLevel === "low" ? "success" : approval.riskLevel === "medium" ? "warning" : "danger"}>
+                        Risk: {approval.riskLevel}
+                      </Badge>
+
+                      {approval.status === "pending" && (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="success"
+                            onClick={() => handleAction(approval.id, "approved")}
+                            aria-label={`Approve ${approval.title}`}
+                          >
+                            <ThumbsUp className="w-3 h-3" /> Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() => handleAction(approval.id, "rejected")}
+                            aria-label={`Reject ${approval.title}`}
+                          >
+                            <ThumbsDown className="w-3 h-3" /> Reject
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </motion.div>
           ))}
-        </div>
+        </section>
       </div>
     </>
   );

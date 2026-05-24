@@ -1,79 +1,22 @@
-export interface ProcurementRequest {
-  id: string;
-  title: string;
-  description: string;
-  requester: string;
-  department: string;
-  amount: number;
-  currency: string;
-  status: "pending" | "in-review" | "approved" | "rejected" | "exception";
-  priority: "low" | "medium" | "high" | "critical";
-  createdAt: string;
-  updatedAt: string;
-  vendor?: string;
-  category: string;
-  aiScore: number;
-  workflowStage: string;
-}
+import type {
+  ProcurementRequest,
+  Agent,
+  Approval,
+  ProcurementException,
+  AnalyticsData,
+  WorkflowNode,
+  WorkflowEdge,
+  WorkflowInstance,
+} from "@/lib/types";
 
-export interface Agent {
-  id: string;
-  name: string;
-  type: "vendor-recommendation" | "budget-validation" | "risk-analysis" | "compliance" | "invoice-reconciliation";
-  status: "active" | "idle" | "error" | "processing";
-  tasksCompleted: number;
-  tasksFailed: number;
-  avgResponseTime: number;
-  lastActive: string;
-  currentTask?: string;
-  uptime: number;
-}
-
-export interface Approval {
-  id: string;
-  requestId: string;
-  title: string;
-  requester: string;
-  amount: number;
-  approver: string;
-  status: "pending" | "approved" | "rejected" | "escalated";
-  dueDate: string;
-  aiRecommendation: "approve" | "reject" | "review";
-  riskLevel: "low" | "medium" | "high";
-  notes?: string;
-}
-
-export interface ProcurementException {
-  id: string;
-  requestId: string;
-  type: "budget-exceeded" | "vendor-mismatch" | "missing-invoice" | "compliance-risk" | "duplicate-request" | "approval-timeout";
-  severity: "low" | "medium" | "high" | "critical";
-  title: string;
-  description: string;
-  detectedBy: string;
-  detectedAt: string;
-  status: "open" | "investigating" | "resolved" | "escalated";
-  resolution?: string;
-  assignedTo?: string;
-}
-
-export interface AnalyticsData {
-  totalRequests: number;
-  pendingApprovals: number;
-  automationRate: number;
-  costSavings: number;
-  exceptionCount: number;
-  avgProcessingTime: number;
-  monthlyTrend: { month: string; requests: number; automated: number; exceptions: number }[];
-  categoryBreakdown: { category: string; amount: number; count: number }[];
-  agentPerformance: { agent: string; tasks: number; successRate: number }[];
-}
-
+// ============================================================================
+// Procurement Requests
+// ============================================================================
 export const mockRequests: ProcurementRequest[] = [
   {
     id: "PR-001",
-    title: "MacBook Pro M4 - Design Team",
-    description: "20 MacBook Pro M4 laptops for the expanding design team",
+    title: "MacBook Pro M4 — Design Team",
+    description: "20 MacBook Pro M4 laptops for expanding design team",
     requester: "Sarah Chen",
     department: "Design",
     amount: 59800,
@@ -89,7 +32,7 @@ export const mockRequests: ProcurementRequest[] = [
   },
   {
     id: "PR-002",
-    title: "Cloud Infrastructure - Q3 Expansion",
+    title: "Cloud Infrastructure — Q3 Expansion",
     description: "AWS infrastructure scaling for Q3 product launch",
     requester: "Michael Torres",
     department: "Engineering",
@@ -106,7 +49,7 @@ export const mockRequests: ProcurementRequest[] = [
   },
   {
     id: "PR-003",
-    title: "Office Furniture - New Floor",
+    title: "Office Furniture — New Floor",
     description: "Standing desks and ergonomic chairs for 5th floor",
     requester: "Lisa Park",
     department: "Facilities",
@@ -153,7 +96,7 @@ export const mockRequests: ProcurementRequest[] = [
     vendor: "CrowdStrike",
     category: "Professional Services",
     aiScore: 74,
-    workflowStage: "Exception - Budget Review",
+    workflowStage: "Exception — Budget Review",
   },
   {
     id: "PR-006",
@@ -174,6 +117,9 @@ export const mockRequests: ProcurementRequest[] = [
   },
 ];
 
+// ============================================================================
+// Agents
+// ============================================================================
 export const mockAgents: Agent[] = [
   {
     id: "agent-001",
@@ -186,6 +132,7 @@ export const mockAgents: Agent[] = [
     lastActive: "2026-05-24T10:30:00Z",
     currentTask: "Evaluating vendors for PR-002",
     uptime: 99.8,
+    queue: 3,
   },
   {
     id: "agent-002",
@@ -198,6 +145,7 @@ export const mockAgents: Agent[] = [
     lastActive: "2026-05-24T10:32:00Z",
     currentTask: "Validating budget for PR-006",
     uptime: 99.9,
+    queue: 1,
   },
   {
     id: "agent-003",
@@ -210,6 +158,7 @@ export const mockAgents: Agent[] = [
     lastActive: "2026-05-24T10:28:00Z",
     currentTask: "Compliance check for PR-005",
     uptime: 99.5,
+    queue: 5,
   },
   {
     id: "agent-004",
@@ -221,6 +170,7 @@ export const mockAgents: Agent[] = [
     avgResponseTime: 3.2,
     lastActive: "2026-05-24T09:45:00Z",
     uptime: 99.7,
+    queue: 0,
   },
   {
     id: "agent-005",
@@ -233,15 +183,20 @@ export const mockAgents: Agent[] = [
     lastActive: "2026-05-24T10:31:00Z",
     currentTask: "Reconciling invoices batch #892",
     uptime: 99.6,
+    queue: 8,
   },
 ];
 
+// ============================================================================
+// Approvals
+// ============================================================================
 export const mockApprovals: Approval[] = [
   {
     id: "APR-001",
     requestId: "PR-001",
-    title: "MacBook Pro M4 - Design Team",
+    title: "MacBook Pro M4 — Design Team",
     requester: "Sarah Chen",
+    department: "Design",
     amount: 59800,
     approver: "VP Design",
     status: "pending",
@@ -249,12 +204,14 @@ export const mockApprovals: Approval[] = [
     aiRecommendation: "approve",
     riskLevel: "low",
     notes: "Standard equipment refresh cycle. Vendor pricing validated.",
+    createdAt: "2026-05-20T09:00:00Z",
   },
   {
     id: "APR-002",
     requestId: "PR-002",
-    title: "Cloud Infrastructure - Q3 Expansion",
+    title: "Cloud Infrastructure — Q3 Expansion",
     requester: "Michael Torres",
+    department: "Engineering",
     amount: 125000,
     approver: "CTO",
     status: "pending",
@@ -262,12 +219,14 @@ export const mockApprovals: Approval[] = [
     aiRecommendation: "review",
     riskLevel: "medium",
     notes: "Amount exceeds quarterly cloud budget by 15%. Requires finance review.",
+    createdAt: "2026-05-19T14:00:00Z",
   },
   {
     id: "APR-003",
     requestId: "PR-005",
     title: "Security Audit Services",
     requester: "David Kim",
+    department: "Security",
     amount: 85000,
     approver: "CISO",
     status: "escalated",
@@ -275,12 +234,14 @@ export const mockApprovals: Approval[] = [
     aiRecommendation: "review",
     riskLevel: "high",
     notes: "Budget exceeded. Previous vendor contract expired. New vendor evaluation needed.",
+    createdAt: "2026-05-16T10:00:00Z",
   },
   {
     id: "APR-004",
     requestId: "PR-006",
     title: "50 Laptops for New Hires",
     requester: "Amanda Foster",
+    department: "HR",
     amount: 67500,
     approver: "VP HR",
     status: "pending",
@@ -288,16 +249,20 @@ export const mockApprovals: Approval[] = [
     aiRecommendation: "approve",
     riskLevel: "low",
     notes: "Aligned with Q3 hiring plan. Bulk pricing confirmed with Dell.",
+    createdAt: "2026-05-21T07:00:00Z",
   },
 ];
 
+// ============================================================================
+// Exceptions
+// ============================================================================
 export const mockExceptions: ProcurementException[] = [
   {
     id: "EXC-001",
     requestId: "PR-005",
     type: "budget-exceeded",
     severity: "high",
-    title: "Budget Limit Exceeded - Security Audit",
+    title: "Budget Limit Exceeded — Security Audit",
     description: "Request amount $85,000 exceeds department quarterly budget allocation of $75,000",
     detectedBy: "Budget Validation Agent",
     detectedAt: "2026-05-20T09:15:00Z",
@@ -350,10 +315,55 @@ export const mockExceptions: ProcurementException[] = [
     detectedBy: "Risk Analysis Agent",
     detectedAt: "2026-05-20T10:00:00Z",
     status: "resolved",
-    resolution: "Confirmed as new request - different team expansion",
+    resolution: "Confirmed as new request — different team expansion",
   },
 ];
 
+// ============================================================================
+// Workflow
+// ============================================================================
+export const workflowNodes: WorkflowNode[] = [
+  { id: "start", type: "start", label: "Request Submitted", status: "completed" },
+  { id: "ai-analyze", type: "ai-agent", label: "AI Request Analysis", status: "completed", description: "NLP processing and categorization" },
+  { id: "budget-check", type: "ai-agent", label: "Budget Validation", status: "completed", description: "Validates against department limits" },
+  { id: "vendor-rec", type: "ai-agent", label: "Vendor Recommendation", status: "active", description: "AI suggests optimal vendors" },
+  { id: "risk-assess", type: "ai-agent", label: "Risk Assessment", status: "pending", description: "Compliance and risk scoring" },
+  { id: "decision-1", type: "decision", label: "Auto-Approve?", status: "pending", description: "Amount < $10K and risk = low" },
+  { id: "manager-approval", type: "human-approval", label: "Manager Approval", status: "pending", description: "Human review and sign-off" },
+  { id: "generate-po", type: "automation", label: "Generate PO", status: "pending", description: "UiPath creates purchase order" },
+  { id: "invoice-recon", type: "ai-agent", label: "Invoice Reconciliation", status: "pending", description: "Match invoice to PO and delivery" },
+  { id: "finance-approval", type: "human-approval", label: "Finance Approval", status: "pending", description: "Final finance sign-off" },
+  { id: "end", type: "end", label: "Workflow Complete", status: "pending" },
+  { id: "exception-handler", type: "exception", label: "Exception Handler", status: "pending", description: "Routes to human intervention" },
+];
+
+export const workflowEdges: WorkflowEdge[] = [
+  { id: "e1", source: "start", target: "ai-analyze" },
+  { id: "e2", source: "ai-analyze", target: "budget-check" },
+  { id: "e3", source: "budget-check", target: "vendor-rec" },
+  { id: "e4", source: "vendor-rec", target: "risk-assess" },
+  { id: "e5", source: "risk-assess", target: "decision-1" },
+  { id: "e6", source: "decision-1", target: "generate-po", label: "Yes" },
+  { id: "e7", source: "decision-1", target: "manager-approval", label: "No" },
+  { id: "e8", source: "manager-approval", target: "generate-po" },
+  { id: "e9", source: "generate-po", target: "invoice-recon" },
+  { id: "e10", source: "invoice-recon", target: "finance-approval" },
+  { id: "e11", source: "finance-approval", target: "end" },
+  { id: "e12", source: "budget-check", target: "exception-handler", edgeType: "exception" },
+  { id: "e13", source: "risk-assess", target: "exception-handler", edgeType: "exception" },
+  { id: "e14", source: "exception-handler", target: "manager-approval" },
+];
+
+export const workflowInstances: WorkflowInstance[] = [
+  { id: "WF-001", requestId: "PR-001", requestTitle: "MacBook Pro M4 — Design", status: "running", currentNode: "vendor-rec", startedAt: "2026-05-20T09:00:00Z", progress: 35 },
+  { id: "WF-002", requestId: "PR-002", requestTitle: "Cloud Infrastructure — Q3", status: "paused", currentNode: "budget-check", startedAt: "2026-05-19T14:00:00Z", progress: 20 },
+  { id: "WF-003", requestId: "PR-003", requestTitle: "Office Furniture", status: "completed", currentNode: "end", startedAt: "2026-05-18T11:00:00Z", completedAt: "2026-05-19T16:00:00Z", progress: 100 },
+  { id: "WF-004", requestId: "PR-006", requestTitle: "50 Laptops — New Hires", status: "running", currentNode: "risk-assess", startedAt: "2026-05-21T07:00:00Z", progress: 45 },
+];
+
+// ============================================================================
+// Analytics
+// ============================================================================
 export const mockAnalytics: AnalyticsData = {
   totalRequests: 342,
   pendingApprovals: 18,

@@ -1,142 +1,129 @@
 "use client";
 
 import { Header } from "@/components/layout/header";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import { mockAgents } from "@/lib/mock-data";
-import { Bot, Activity, CheckCircle2, XCircle, Clock, Cpu, RefreshCw } from "lucide-react";
+import { mockAgents } from "@/lib/data/mock-data";
+import { Bot, Activity, CheckCircle2, XCircle, Clock, RefreshCw } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const statusColors = {
+  active: { dot: "bg-[#10B981]", badge: "success" as const, bg: "bg-[#10B981]/10" },
+  processing: { dot: "bg-[#FA4616] animate-pulse", badge: "primary" as const, bg: "bg-[#FA4616]/10" },
+  idle: { dot: "bg-[#94A3B8]", badge: "default" as const, bg: "bg-[#94A3B8]/10" },
+  error: { dot: "bg-[#EF4444]", badge: "danger" as const, bg: "bg-[#EF4444]/10" },
+};
 
 export default function AgentsPage() {
+  const activeCount = mockAgents.filter((a) => a.status === "active" || a.status === "processing").length;
+  const totalTasks = mockAgents.reduce((acc, a) => acc + a.tasksCompleted, 0);
+  const failedTasks = mockAgents.reduce((acc, a) => acc + a.tasksFailed, 0);
+  const avgTime = (mockAgents.reduce((acc, a) => acc + a.avgResponseTime, 0) / mockAgents.length).toFixed(1);
+
   return (
     <>
       <Header title="Agent Monitoring" subtitle="AI Agent Status & Performance" />
-      <div className="p-8">
-        {/* Agent Overview */}
-        <div className="grid grid-cols-4 gap-4 mb-8">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-xl border border-[#E2E8F0] p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#10B981]/10 flex items-center justify-center">
-                <Activity className="w-5 h-5 text-[#10B981]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-[#0F172A]">{mockAgents.filter(a => a.status === "active" || a.status === "processing").length}</p>
-                <p className="text-xs text-[#64748B]">Active Agents</p>
-              </div>
-            </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="bg-white rounded-xl border border-[#E2E8F0] p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#FA4616]/10 flex items-center justify-center">
-                <CheckCircle2 className="w-5 h-5 text-[#FA4616]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-[#0F172A]">{mockAgents.reduce((acc, a) => acc + a.tasksCompleted, 0).toLocaleString()}</p>
-                <p className="text-xs text-[#64748B]">Tasks Completed</p>
-              </div>
-            </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-white rounded-xl border border-[#E2E8F0] p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#EF4444]/10 flex items-center justify-center">
-                <XCircle className="w-5 h-5 text-[#EF4444]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-[#0F172A]">{mockAgents.reduce((acc, a) => acc + a.tasksFailed, 0)}</p>
-                <p className="text-xs text-[#64748B]">Failed Tasks</p>
-              </div>
-            </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="bg-white rounded-xl border border-[#E2E8F0] p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#00B4D8]/10 flex items-center justify-center">
-                <Clock className="w-5 h-5 text-[#00B4D8]" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-[#0F172A]">{(mockAgents.reduce((acc, a) => acc + a.avgResponseTime, 0) / mockAgents.length).toFixed(1)}s</p>
-                <p className="text-xs text-[#64748B]">Avg Response Time</p>
-              </div>
-            </div>
-          </motion.div>
-        </div>
+      <div className="p-4 sm:p-6 lg:p-8 space-y-6">
+        {/* Summary */}
+        <section aria-labelledby="agent-summary-heading">
+          <h2 id="agent-summary-heading" className="sr-only">Agent Summary</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: "Active Agents", value: activeCount, icon: Activity, color: "#10B981" },
+              { label: "Tasks Completed", value: totalTasks.toLocaleString(), icon: CheckCircle2, color: "#FA4616" },
+              { label: "Failed Tasks", value: failedTasks, icon: XCircle, color: "#EF4444" },
+              { label: "Avg Response", value: `${avgTime}s`, icon: Clock, color: "#00B4D8" },
+            ].map((stat, i) => (
+              <motion.div key={stat.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
+                <Card>
+                  <CardContent className="p-4 flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${stat.color}12` }} aria-hidden="true">
+                      <stat.icon className="w-4.5 h-4.5" style={{ color: stat.color }} />
+                    </div>
+                    <div>
+                      <p className="text-lg sm:text-xl font-bold text-[#0F172A]">{stat.value}</p>
+                      <p className="text-[11px] text-[#64748B]">{stat.label}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            ))}
+          </div>
+        </section>
 
         {/* Agent Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {mockAgents.map((agent, i) => (
-            <motion.div
-              key={agent.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 + i * 0.05 }}
-              className="bg-white rounded-xl border border-[#E2E8F0] p-5 shadow-sm hover:shadow-md transition-shadow"
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                    agent.status === "active" ? "bg-[#10B981]/10" :
-                    agent.status === "processing" ? "bg-[#FA4616]/10" :
-                    agent.status === "error" ? "bg-[#EF4444]/10" :
-                    "bg-[#64748B]/10"
-                  }`}>
-                    <Bot className={`w-5 h-5 ${
-                      agent.status === "active" ? "text-[#10B981]" :
-                      agent.status === "processing" ? "text-[#FA4616]" :
-                      agent.status === "error" ? "text-[#EF4444]" :
-                      "text-[#64748B]"
-                    }`} />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#0F172A]">{agent.name}</h3>
-                    <p className="text-[10px] text-[#64748B] uppercase tracking-wide">{agent.type.replace(/-/g, " ")}</p>
-                  </div>
-                </div>
-                <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                  agent.status === "active" ? "bg-[#10B981]/10 text-[#10B981]" :
-                  agent.status === "processing" ? "bg-[#FA4616]/10 text-[#FA4616]" :
-                  agent.status === "error" ? "bg-[#EF4444]/10 text-[#EF4444]" :
-                  "bg-[#64748B]/10 text-[#64748B]"
-                }`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${
-                    agent.status === "active" ? "bg-[#10B981]" :
-                    agent.status === "processing" ? "bg-[#FA4616] animate-pulse" :
-                    agent.status === "error" ? "bg-[#EF4444]" :
-                    "bg-[#64748B]"
-                  }`} />
-                  {agent.status}
-                </span>
-              </div>
+        <section aria-labelledby="agent-list-heading">
+          <h2 id="agent-list-heading" className="sr-only">AI Agents</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {mockAgents.map((agent, i) => {
+              const sc = statusColors[agent.status];
+              const successRate = ((agent.tasksCompleted / (agent.tasksCompleted + agent.tasksFailed)) * 100).toFixed(1);
+              return (
+                <motion.div
+                  key={agent.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.1 + i * 0.04 }}
+                >
+                  <Card className="h-full flex flex-col">
+                    <CardContent className="p-4 sm:p-5 flex-1 flex flex-col">
+                      {/* Header */}
+                      <div className="flex items-start justify-between mb-4">
+                        <div className="flex items-center gap-3">
+                          <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center", sc.bg)} aria-hidden="true">
+                            <Bot className="w-4.5 h-4.5" style={{ color: sc.dot.includes("10B981") ? "#10B981" : sc.dot.includes("FA4616") ? "#FA4616" : sc.dot.includes("EF4444") ? "#EF4444" : "#94A3B8" }} />
+                          </div>
+                          <div>
+                            <h3 className="text-sm font-semibold text-[#0F172A]">{agent.name}</h3>
+                            <p className="text-[10px] text-[#64748B] uppercase tracking-wider">{agent.type.replace(/-/g, " ")}</p>
+                          </div>
+                        </div>
+                        <Badge variant={sc.badge}>
+                          <span className={cn("w-1.5 h-1.5 rounded-full mr-1", sc.dot)} aria-hidden="true" />
+                          {agent.status}
+                        </Badge>
+                      </div>
 
-              {agent.currentTask && (
-                <div className="mb-4 px-3 py-2 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
-                  <p className="text-[10px] text-[#64748B] uppercase tracking-wide mb-0.5">Current Task</p>
-                  <p className="text-xs text-[#0F172A] font-medium">{agent.currentTask}</p>
-                </div>
-              )}
+                      {/* Current task */}
+                      {agent.currentTask && (
+                        <div className="mb-4 px-3 py-2 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
+                          <p className="text-[10px] text-[#64748B] uppercase tracking-wider mb-0.5">Current Task</p>
+                          <p className="text-xs text-[#0F172A] font-medium">{agent.currentTask}</p>
+                        </div>
+                      )}
 
-              <div className="grid grid-cols-3 gap-3">
-                <div className="text-center">
-                  <p className="text-lg font-bold text-[#0F172A]">{agent.tasksCompleted.toLocaleString()}</p>
-                  <p className="text-[10px] text-[#64748B]">Completed</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-lg font-bold text-[#0F172A]">{agent.avgResponseTime}s</p>
-                  <p className="text-[10px] text-[#64748B]">Avg Time</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-lg font-bold text-[#10B981]">{agent.uptime}%</p>
-                  <p className="text-[10px] text-[#64748B]">Uptime</p>
-                </div>
-              </div>
+                      {/* Stats */}
+                      <div className="grid grid-cols-3 gap-2 mt-auto">
+                        <div className="text-center">
+                          <p className="text-base font-bold text-[#0F172A]">{agent.tasksCompleted.toLocaleString()}</p>
+                          <p className="text-[10px] text-[#64748B]">Completed</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-base font-bold text-[#0F172A]">{agent.avgResponseTime}s</p>
+                          <p className="text-[10px] text-[#64748B]">Avg Time</p>
+                        </div>
+                        <div className="text-center">
+                          <p className="text-base font-bold text-[#10B981]">{agent.uptime}%</p>
+                          <p className="text-[10px] text-[#64748B]">Uptime</p>
+                        </div>
+                      </div>
 
-              <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
-                <span className="text-[10px] text-[#64748B]">
-                  Success Rate: {((agent.tasksCompleted / (agent.tasksCompleted + agent.tasksFailed)) * 100).toFixed(1)}%
-                </span>
-                <button className="p-1.5 rounded-md hover:bg-[#F1F5F9] transition-colors">
-                  <RefreshCw className="w-3.5 h-3.5 text-[#64748B]" />
-                </button>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+                      {/* Footer */}
+                      <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
+                        <span className="text-[11px] text-[#64748B]">Success: {successRate}% · Queue: {agent.queue}</span>
+                        <Button variant="ghost" size="icon-sm" aria-label={`Restart ${agent.name}`}>
+                          <RefreshCw className="w-3.5 h-3.5 text-[#64748B]" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
+        </section>
       </div>
     </>
   );
